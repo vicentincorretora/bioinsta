@@ -338,7 +338,9 @@ $('imoveis').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!
 const fmt=v=>{const d=v.replace(/\D/g,'').slice(0,11);if(d.length<3)return d;if(d.length<7)return`(${d.slice(0,2)}) ${d.slice(2)}`;return`(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`};
 $('whatsapp').addEventListener('input',e=>{e.target.value=fmt(e.target.value)});
 const fmtCep=v=>{const d=v.replace(/\D/g,'').slice(0,8);return d.length>5?d.slice(0,5)+'-'+d.slice(5):d};
-$('cep-auto').addEventListener('input',e=>{e.target.value=fmtCep(e.target.value)});
+$('cep-auto').addEventListener('input',async e=>{e.target.value=fmtCep(e.target.value);const d=e.target.value.replace(/\D/g,'');
+ if(d.length!==8||$('cidade').value.trim())return;
+ try{const r=await fetch('https://viacep.com.br/ws/'+d+'/json/');const j=await r.json();if(!j.erro&&j.localidade&&!$('cidade').value.trim())$('cidade').value=j.localidade+(j.uf?'/'+j.uf:'')}catch(err){}});
 $('ano').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
 $('placa').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7)});
 $('cep-casa').addEventListener('input',async e=>{e.target.value=fmtCep(e.target.value);const d=e.target.value.replace(/\D/g,'');
@@ -368,10 +370,11 @@ function texto(o){
 function valida(){
  const f=[];const req=(id,nome,ok)=>{const el=$(id);const v=el.value.trim();if(!(ok?ok(v):v)){f.push([el,nome]);el.setAttribute('aria-invalid','true')}};
  if(!tipo){f.push([$('tipos'),'o tipo de seguro']);$('tipos').setAttribute('aria-invalid','true')}
- if(tipo==='Auto'){req('veiculo','marca e modelo');req('ano','o ano',v=>/^(19|20)\d\d$/.test(v));req('cep-auto','o CEP onde o carro dorme',v=>v.replace(/\D/g,'').length===8)}
+ if(tipo==='Auto'){req('veiculo','marca e modelo');req('ano','o ano do veículo',v=>+v>=1950&&+v<=new Date().getFullYear()+1);req('cep-auto','o CEP onde o carro dorme',v=>v.replace(/\D/g,'').length===8)}
  if(tipo==='Residencial'){if(!imovel){f.push([$('imoveis'),'o tipo de imóvel']);$('imoveis').setAttribute('aria-invalid','true')}
   req('cep-casa','o CEP do imóvel',v=>v.replace(/\D/g,'').length===8);req('endereco','o endereço com número',v=>/\d/.test(v))}
  req('nome','o nome');req('whatsapp','o WhatsApp com DDD',v=>v.replace(/\D/g,'').length>=10);req('cidade','a cidade');
+ {const em=document.querySelector('#form [name=email]');const v=em.value.trim();if(v&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){f.push([em,'um e-mail válido (ou deixe em branco)']);em.setAttribute('aria-invalid','true')}}
  if(tipo&&tipo!=='Auto'&&tipo!=='Residencial')req('mensagem','o que você precisa');
  return f}
 const msg=(c,h)=>{$('retorno').innerHTML=`<div class="aviso ${c}">${h}</div>`};
